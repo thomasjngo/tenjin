@@ -21,9 +21,10 @@ Files are detected by their contents as well as their extension, so a mislabelle
 
 ### Reading
 - **Page mode** shows one page at a time. **Scroll mode** is a continuous vertical scroll, which suits webtoons and long strips.
-- **Two-page spreads** work in both modes. In Page mode, facing pages sit side by side. In Scroll mode, pages are laid out in rows of two. In both, a page that is already landscape is shown on its own. The first page can be shown alone like a cover (Settings).
+- **Two-page spreads** work in both modes. In Page mode, facing pages sit side by side with a soft **crease** down the middle that shades both pages equally. In Scroll mode, pages are laid out in a strict two-column grid, so you never get three or more pages in a row, whatever the fit mode. In both, a landscape page is shown on its own at its original shape. The first page can be shown alone like a cover (Settings).
+- **Consistent pairing.** Tenjin reads every page's size from the file's header (quickly, in the background) and uses one rule to pair pages: the cover may stand alone, a landscape page always stands alone, and everything else pairs up in order. Jumping to a page, paging forward and paging back therefore always give the same spreads, even after double-page spreads that shift the pairing.
 - **The page gap only affects the space between rows.** In two-page Scroll mode, paired pages touch side by side and the gap setting applies only to the vertical space below each row.
-- **Seamless wide pages in single-column Scroll mode.** If a mostly-portrait book has the occasional landscape double-page spread, the spread is split into its two halves, stacked one after the other, so every page keeps the same width and text size. Choose **Keep whole** in Settings to leave spreads intact.
+- **Landscape pages in 1-page Scroll mode** are shown whole, in their original shape, by default. If you prefer, choose **Split into two pages** in Settings: a landscape double-page spread is then cut into its two halves, stacked one after the other, so every page keeps the same width and text size.
 - **Manga mode** reads right to left: arrow keys, click zones, the slider, spreads and split pages all flip.
 - **Fit modes:** Width, Fit (the whole page), and Actual size.
 - **Zoom** from 25% to 400%. Type a percentage in the toolbar field and press Enter, use **+** and **−** (10% steps), or use `Ctrl` + mouse wheel (zooms toward the cursor) or a trackpad pinch. Double-click the field to reset. Drag a zoomed page to move around it.
@@ -106,10 +107,10 @@ In **Settings**, **Export backup** saves a small file with your settings, readin
 ### Settings
 Open **Settings** with the gear button or `s`:
 - **Gap between pages in Scroll mode**, from 0 to 60 px (default 10).
-- **Wide pages in Scroll mode:** split into two pages, or keep whole.
+- **Landscape pages in 1-page Scroll mode:** show whole in their original shape (the default), or split into two pages.
 - **Page previews:** bottom, top, left or right.
 - **Enlarge previews when you hover over them**, on or off.
-- **Soft shadow** around and between pages, on or off.
+- **Soft shadow** around pages, including the crease between the two pages of a spread, on or off.
 - **Lock zoomed pages to the center**, **Swipe to turn pages** and **Double-tap to zoom**, each on or off.
 - **Page number** in the bottom-right corner, on or off.
 - **First page alone** in two-page mode, on or off.

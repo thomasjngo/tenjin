@@ -179,9 +179,6 @@ kbd{background:var(--fill);border:0;border-radius:5px;padding:.05rem .4rem;font-
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* ---- v6: scroll rows, split spreads, left previews, zoom field, motion ---- */
 #spread{--gap:0px}
-#strip.two{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-start;--n:2;min-width:0;width:max(100%,calc(var(--sw)*var(--z)))}
-#strip.two.rtl{flex-direction:row-reverse}
-#strip.two .pg{margin:0}
 #strip .pg.wide{--n:1}
 .pg.sp{visibility:hidden;aspect-ratio:auto;height:0;background:none}
 .hf{position:relative;overflow:hidden;width:100%;aspect-ratio:var(--wr)}
@@ -275,7 +272,6 @@ body.tright .th.cur{transform:scale(1.04)}
 body.ttop #mid{flex-direction:column}
 body.ttop #thumbs{flex:none;padding:.5rem .75rem;border-bottom:.5px solid var(--line);background:var(--glass);height:6.4rem}
 @media (max-width:700px){body.tright #thumbs{width:4.4rem;padding:.4rem}}
-#strip.two{gap:var(--gap,10px) 0}
 #centerBtn{position:absolute;left:50%;bottom:.9rem;display:flex;align-items:center;gap:.4rem;padding:.4rem .9rem;border:0;border-radius:999px;background:rgba(30,30,32,.78);color:#fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-weight:500;cursor:pointer;z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transform:translate(-50%,16px) scale(.94);transition:opacity .25s var(--ease),transform .45s var(--spring)}
 #centerBtn.on{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
 #centerBtn:active{transform:translate(-50%,0) scale(.95)}
@@ -379,6 +375,21 @@ body:not(.inlib) #selbar{display:none}
 .toprow{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;border-bottom:.5px solid var(--line)}
 .toprow .tn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .toprow .tt{color:var(--mute);white-space:nowrap;font-size:.85rem}
+/* ---- v1.2.3: crease and two-column rows ---- */
+#spread{position:relative}
+#spread.two img{box-shadow:none}
+#spread.two{box-shadow:0 12px 40px rgba(0,0,0,.2),0 0 0 .5px var(--line)}
+#spread.two::after{content:"";position:absolute;top:0;bottom:0;left:var(--join,50%);width:max(2.4rem,6%);transform:translateX(-50%);pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,0) 0,rgba(0,0,0,.14) 28%,rgba(0,0,0,.4) 50%,rgba(0,0,0,.14) 72%,rgba(0,0,0,0) 100%)}
+body.noshadow #spread.two{box-shadow:none}
+body.noshadow #spread.two::after{display:none}
+body.loaded #stage.scroll #strip.two{display:grid;grid-template-columns:repeat(2,max-content);justify-content:center;align-content:start;align-items:start;column-gap:0;row-gap:var(--gap,10px);--n:2;min-width:100%;width:max-content;direction:ltr}
+body.loaded #stage.scroll #strip.two.rtl{direction:rtl}
+#strip.two .pg{margin:0;box-shadow:0 10px 16px -10px rgba(0,0,0,.35)}
+#strip.two .L{justify-self:end}
+#strip.two .R{justify-self:start}
+#strip.two .wide{justify-self:center}
+#strip.two .pg.sp{box-shadow:none}
+body.noshadow #strip.two .pg{box-shadow:none}
 @media (max-width:700px){.lbl{display:none}header{gap:.35rem}.pgl .of{display:none}}
 </style>
 </head>
@@ -505,8 +516,8 @@ body:not(.inlib) #selbar{display:none}
     <div class="sctl"><input type="range" id="gapIn" min="0" max="60" step="2" value="10"><output id="gapOut" for="gapIn">10 px</output></div>
   </div>
   <div class="srow">
-    <label for="wideSel">Wide pages in Scroll mode</label>
-    <select id="wideSel"><option value="split">Split into two pages (seamless)</option><option value="keep">Keep whole</option></select>
+    <label for="wideSel">Landscape pages in 1-page Scroll mode</label>
+    <select id="wideSel"><option value="keep">Show whole, in their original shape</option><option value="split">Split into two pages</option></select>
   </div>
   <div class="srow">
     <label for="tposSel">Page previews</label>
@@ -527,7 +538,7 @@ body:not(.inlib) #selbar{display:none}
   </div>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="note">A backup holds your settings, reading progress, bookmarks, custom covers, reading stats and online library links. Importing merges it into this browser and keeps the most recent progress.</p>
-  <p class="note">Tenjin 1.2.2 · <a href="#" id="newsBtn">What’s new</a> · <a href="#" id="statsLink">Reading stats</a></p>
+  <p class="note">Tenjin 1.2.3 · <a href="#" id="newsBtn">What’s new</a> · <a href="#" id="statsLink">Reading stats</a></p>
   <div class="dbtns"><button class="btn" type="button" id="resetSet">Reset all settings</button><button class="btn primary" type="button" id="setClose">Done</button></div>
 </dialog>
 
@@ -607,12 +618,12 @@ body:not(.inlib) #selbar{display:none}
   var $=function(id){return document.getElementById(id)};
   var stage=$("stage"), img=$("page"), img2=$("page2"), strip=$("strip"), thumbs=$("thumbs"), scrub=$("scrub"), pgIn=$("pgIn"), msg=$("msg");
   var focusP=0, zip=null, names=[], idx=0, shown=[], key="", cache={}, dc={}, token=0, loaded=false;
-  var S={fit:"w",mode:"page",rtl:false,theme:"auto",z:1,two:false,cover:true,thumbs:window.innerWidth>700,lsort:"name",lfilter:"all",gap:10,pgnum:false,wide:"split",tpos:"bottom",tpop:true,shadow:true,clock:false,swipe:true,dtap:true,lview:"grid",lsize:8.5,lgroup:true,goal:20,v:2};
+  var S={fit:"w",mode:"page",rtl:false,theme:"auto",z:1,two:false,cover:true,thumbs:window.innerWidth>700,lsort:"name",lfilter:"all",gap:10,pgnum:false,wide:"keep",tpos:"bottom",tpop:true,shadow:true,clock:false,swipe:true,dtap:true,lview:"grid",lsize:8.5,lgroup:true,goal:20,v:3};
   var DEF=JSON.parse(JSON.stringify(S));
   var MIME={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",gif:"image/gif",webp:"image/webp",avif:"image/avif",bmp:"image/bmp"};
 
   function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
-  try{ var sv=JSON.parse(ls("cbz:settings")); if(sv){ for(var k in S){ if(sv[k]!==undefined) S[k]=sv[k]; } if((sv.v||0)<2&&sv.gap===6) S.gap=10; S.v=2; } }catch(e){}
+  try{ var sv=JSON.parse(ls("cbz:settings")); if(sv){ for(var k in S){ if(sv[k]!==undefined) S[k]=sv[k]; } if((sv.v||0)<2&&sv.gap===6) S.gap=10; if((sv.v||0)<3&&sv.wide==="split") S.wide="keep"; S.v=3; } }catch(e){}
   function persist(){ ls("cbz:settings",JSON.stringify(S)); }
   function extOf(n){ var m=/\.([a-z0-9]+)$/i.exec(n); return m?m[1].toLowerCase():""; }
   var tt; function toast(t){ var el=$("toast"); el.textContent=t; el.classList.add("on"); clearTimeout(tt); tt=setTimeout(function(){el.classList.remove("on")},1600); }
@@ -637,10 +648,10 @@ body:not(.inlib) #selbar{display:none}
     $("right").setAttribute("aria-label",S.rtl?"Previous page":"Next page");
     var r=document.documentElement; if(S.theme==="auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme",S.theme);
     $("theme").title="Theme: "+S.theme;
-    moveSegs(); updateCenter();
+    moveSegs(); updateCenter(); updateCrease();
   }
   new ResizeObserver(function(){
-    stage.style.setProperty("--sw",stage.clientWidth+"px"); stage.style.setProperty("--sh",stage.clientHeight+"px"); restoreFrac(); refresh(); updateCenter();
+    stage.style.setProperty("--sw",stage.clientWidth+"px"); stage.style.setProperty("--sh",stage.clientHeight+"px"); restoreFrac(); refresh(); updateCenter(); updateCrease();
   }).observe(stage);
 
   function setZoom(z,cx,cy){
@@ -652,11 +663,11 @@ body:not(.inlib) #selbar{display:none}
   }
   function setFit(f){ keepPage(function(){ S.fit=f; S.z=1; apply(); }); persist(); if(loaded){ if(S.mode!=="scroll") stage.scrollTo(0,0); refresh(); } toast({w:"Fit width",h:"Fit whole page",o:"Actual size"}[f]); }
   function setRtl(v){ S.rtl=v; apply(); persist(); if(loaded&&S.mode==="scroll"){ buildStrip(); goTo(idx); } toast(v?"Right-to-left on":"Right-to-left off"); }
-  function setTwo(v){ S.two=v; apply(); persist(); if(loaded){ if(S.mode==="scroll") buildStrip(); goTo(focusP); } toast(v?"Two-page spreads on":"Two-page spreads off"); }
+  function setTwo(v){ S.two=v; apply(); persist(); if(loaded){ if(S.mode==="scroll") buildStrip(); goTo(focusP); startScan(); } toast(v?"Two-page spreads on":"Two-page spreads off"); }
   function setThumbs(v){ S.thumbs=v; apply(); persist(); if(v) updateNav(); }
   function setMode(m){
     S.mode=m; apply(); persist();
-    if(loaded){ if(m==="scroll"){ shown=[]; buildStrip(); goTo(focusP); } else goTo(focusP); }
+    if(loaded){ if(m==="scroll"){ shown=[]; buildStrip(); goTo(focusP); } else goTo(focusP); startScan(); }
     toast(m==="scroll"?"Continuous scroll":"One screen at a time");
   }
   function toggleUi(){ document.body.classList.toggle("noui"); if(document.body.classList.contains("noui")) toast("Click the middle of the page to show toolbars"); }
@@ -677,7 +688,7 @@ body:not(.inlib) #selbar{display:none}
   function byName(a,b){ return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:"base"}); }
   function okImg(n){ return IMGRE.test(n)&&n.indexOf("__MACOSX")<0&&n.split("/").pop().charAt(0)!=="."; }
   function b2u(b){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(r.result); }; r.onerror=rej; r.readAsDataURL(b); }); }
-  function blobSrc(n,getBlob){ return {n:n,blob:getBlob,url:async function(i){ return b2u(await getBlob(i)); }}; }
+  function blobSrc(n,getBlob){ return {n:n,blob:getBlob,dims:async function(i){ var b=await getBlob(i); return imgDims(new Uint8Array(await b.slice(0,131072).arrayBuffer())); },url:async function(i){ return b2u(await getBlob(i)); }}; }
   function parseInfo(xml){
     try{
       var d=new DOMParser().parseFromString(xml,"application/xml");
@@ -694,6 +705,7 @@ body:not(.inlib) #selbar{display:none}
   function zipSrc(z,list){
     var ik=Object.keys(z.files).filter(function(n){ return /(^|\/)comicinfo\.xml$/i.test(n); })[0];
     return {n:list.length,
+      dims:async function(i){ return imgDims(await z.file(list[i]).async("uint8array")); },
       info:async function(){ return ik?parseInfo(await z.file(ik).async("string")):null; },
       url:async function(i){ return "data:"+MIME[extOf(list[i])]+";base64,"+await z.file(list[i]).async("base64"); },
       blob:async function(i){ return new Blob([await z.file(list[i]).async("arraybuffer")],{type:MIME[extOf(list[i])]}); }};
@@ -714,6 +726,7 @@ body:not(.inlib) #selbar{display:none}
     var ents=all.filter(function(e){ return !e.directory&&okImg(e.filename); }).sort(function(a,b){ return a.filename.localeCompare(b.filename,undefined,{numeric:true,sensitivity:"base"}); });
     var inf=all.filter(function(e){ return !e.directory&&/(^|\/)comicinfo\.xml$/i.test(e.filename); })[0];
     return {n:ents.length,
+      dims:async function(i){ var b=await ents[i].getData(new Z.BlobWriter()); return imgDims(new Uint8Array(await b.slice(0,131072).arrayBuffer())); },
       info:async function(){ return inf?parseInfo(await inf.getData(new Z.TextWriter())):null; },
       url:async function(i){ return ents[i].getData(new Z.Data64URIWriter(MIME[extOf(ents[i].filename)])); },
       blob:async function(i){ return ents[i].getData(new Z.BlobWriter(MIME[extOf(ents[i].filename)])); }};
@@ -784,6 +797,7 @@ body:not(.inlib) #selbar{display:none}
       return c;
     }
     return {n:doc.numPages,
+      dims:async function(i){ var pg=await doc.getPage(i+1), v=pg.getViewport({scale:1}); pg.cleanup(); return {w:v.width,h:v.height}; },
       url:async function(i){ return (await render(i,0)).toDataURL("image/jpeg",.9); },
       blob:async function(i,small){ var c=await render(i,small?360:0); return new Promise(function(res){ c.toBlob(res,"image/jpeg",.85); }); }};
   }
@@ -841,7 +855,7 @@ body:not(.inlib) #selbar{display:none}
       var src=await openBook(files), f0=files[0];
       if(!src||!src.n) throw new Error("empty");
       var nm=files.length>1?f0.name+" +"+(files.length-1):f0.name, sz=meta&&meta.psize!==undefined?meta.psize:files.reduce(function(a,f){ return a+f.size; },0);
-      zip=src; names=Array.from({length:src.n},function(_,i){ return i; }); cache={}; dc={}; tcache={}; arCache={}; shown=[]; token++; loaded=true; curItem=(meta&&meta.item)||null; hideUp();
+      zip=src; names=Array.from({length:src.n},function(_,i){ return i; }); cache={}; dc={}; tcache={}; arCache={}; scanDone=false; scanTok++; shown=[]; token++; loaded=true; curItem=(meta&&meta.item)||null; hideUp();
       key=pkey(nm,sz); bmKey="tenjin:bm:"+nm+":"+sz; loadBm(); covKey="tenjin:cov:"+nm+":"+sz; statName=bname(nm); dwell={k:"",t:0,done:false};
       var pr=getProg(nm,sz), p=pr?pr.p:-1; idx=p>=0&&p<names.length?p:0; focusP=idx;
       if(idx>0) toast("Resumed at page "+(idx+1));
@@ -854,7 +868,7 @@ body:not(.inlib) #selbar{display:none}
       buildThumbs();
       if(S.mode==="scroll") buildStrip();
       if(inLib()) relayout=true;
-      goTo(idx);
+      goTo(idx); startScan();
       return true;
     }catch(e){
       msg.className="err"; msg.textContent=errText(e);
@@ -870,6 +884,9 @@ body:not(.inlib) #selbar{display:none}
   }
   async function dim(i){
     if(dc[i]) return dc[i];
+    var d0=null;
+    if(zip&&zip.dims){ try{ d0=await zip.dims(i); }catch(e){} }
+    if(d0&&d0.w>0&&d0.h>0) return dc[i]={w:d0.w,h:d0.h};
     var t=new Image(); t.src=await dataUrl(i);
     try{ await t.decode(); }catch(e){}
     return dc[i]={w:t.naturalWidth||1,h:t.naturalHeight||1};
@@ -885,20 +902,17 @@ body:not(.inlib) #selbar{display:none}
   /* ---------- page mode (single and two-page) ---------- */
   async function show(i,opt){
     if(!zip) return; opt=opt||{};
-    var from=idx, n=names.length, my=++token, s=Math.max(0,Math.min(n-1,i)), e=s, back=S.two&&opt.endAt!==undefined;
+    var from=idx, n=names.length, my=++token, s=Math.max(0,Math.min(n-1,i)), e=s;
     if(S.two){
-      if(back){ e=Math.min(n-1,opt.endAt); s=(e===0||(S.cover&&e<=1))?e:e-1; }
-      else if(!(S.cover&&s===0)&&s+1<n) e=s+1;
-      if(e!==s){
-        var a=await dim(s), b=await dim(e); if(my!==token) return;
-        if(wide(a)||wide(b)){ if(back) s=e; else if(opt.focus!==undefined&&opt.focus===e) s=e; else e=s; }
-      }
+      await ensureDims(Math.min(n-1,s+1)); if(my!==token) return;
+      var sp=spreadOf(s); s=sp[0]; e=sp[1];
     }
     var pages=s===e?[s]:[s,e];
-    idx=s; shown=pages; focusP=(opt.focus!==undefined&&opt.focus>=s&&opt.focus<=e)?opt.focus:s; updateNav();
+    idx=s; shown=pages; focusP=(opt.focus!==undefined&&opt.focus>=s&&opt.focus<=e)?opt.focus:((i>=s&&i<=e)?i:s); updateNav();
     var us=await Promise.all(pages.map(dataUrl)), ds=await Promise.all(pages.map(dim));
     if(my!==token) return;
     $("spread").style.setProperty("--n",pages.length);
+    $("spread").classList.toggle("two",pages.length>1);
     [img,img2].forEach(function(im,k){
       if(k<pages.length){
         im.src=us[k]; im.alt="Page "+(pages[k]+1);
@@ -907,11 +921,38 @@ body:not(.inlib) #selbar{display:none}
     });
     try{ await Promise.all([img,img2].slice(0,pages.length).map(function(im){ return im.decode(); })); }catch(x){}
     if(my!==token) return;
+    updateCrease();
     stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2;
     stage.scrollTop=opt.bottom?stage.scrollHeight:0;
     fade($("spread"),s>from?1:s<from?-1:0);
     if(e+1<n) dataUrl(e+1).catch(function(){});
     if(s>0) dataUrl(s-1).catch(function(){});
+  }
+  async function ensureDims(upTo){
+    var t0=Date.now(), told=false;
+    for(var k=0;k<=upTo;k++){
+      if(dc[k]) continue;
+      try{ await dim(k); }catch(e){ dc[k]={w:1,h:1}; }
+      if(!told&&Date.now()-t0>700){ told=true; toast("Reading page sizes…"); }
+    }
+  }
+  function isWide(k){ var d=dc[k]; return !!d&&d.w>d.h*1.05; }
+  /* The one rule for two-page spreads: the first page may stand alone like a cover, a landscape page always
+     stands alone, and everything else pairs up in order. Jumping, paging forward and paging back all use it. */
+  function spreadOf(i){
+    var n=names.length, pos=0;
+    if(S.cover&&n>1){ if(i===0) return [0,0]; pos=1; }
+    while(pos<n){
+      var e=pos;
+      if(!isWide(pos)&&pos+1<n&&!isWide(pos+1)) e=pos+1;
+      if(i<=e) return [pos,e];
+      pos=e+1;
+    }
+    return [i,i];
+  }
+  function updateCrease(){
+    var sp=$("spread"); if(!sp.classList.contains("two")) return;
+    sp.style.setProperty("--join",(S.rtl?img.offsetLeft:img2.offsetLeft)+"px");
   }
   function align(i){ return S.cover?(i===0?0:i-((i-1)%2)):i-(i%2); }
 
@@ -931,18 +972,21 @@ body:not(.inlib) #selbar{display:none}
       d.dataset.i=i; im.alt="Page "+(i+1); im.draggable=false;
       im.onload=function(){ measured(d,im); };
       d.appendChild(im); pgList.push(d);
+      if(!arCache[i]&&dc[i]) arCache[i]=[dc[i].w/dc[i].h,dc[i].w];
       if(arCache[i]) shape(d,arCache[i][0],arCache[i][1]);
       if(S.two&&S.cover&&i===0&&names.length>1){
         var sp=mk("div","pg sp");
         if(S.rtl){ strip.appendChild(d); strip.appendChild(sp); } else{ strip.appendChild(sp); strip.appendChild(d); }
       }else strip.appendChild(d);
     });
+    if(S.two) layoutRows();
   }
   function shape(d,r,nw){
     var w=r>1.05;
     d.style.setProperty("--ar",r); d.style.setProperty("--nw",nw+"px");
     if(!w&&!strip.style.getPropertyValue("--dar")) strip.style.setProperty("--dar",r);
     d.classList.toggle("wide",w);
+    if(S.two) schedRows();
     if(w&&!S.two&&S.wide==="split"&&!d.classList.contains("split")){
       var im=d.querySelector("img"), h1=mk("div","hf"), h2=mk("div","hf"), im2=mk("img");
       im2.alt=im.alt; im2.draggable=false; if(im.getAttribute("src")) im2.src=im.src;
@@ -1049,7 +1093,7 @@ body:not(.inlib) #selbar{display:none}
     if(!loaded) return;
     i=Math.max(0,Math.min(names.length-1,i));
     if(S.mode==="scroll"){ var near=i!==idx&&Math.abs(i-idx)<=2&&!reduced(); idx=i; focusP=i; curFrac=0; updateNav(); if(pgList[i]){ stage.scrollTo({top:pgList[i].offsetTop,behavior:near?"smooth":"auto"}); if(!near) holdAnchor(i); } refresh(); }
-    else show(S.two?align(i):i,Object.assign({focus:i},opt||{}));
+    else show(i,Object.assign({focus:i},opt||{}));
   }
   function fwd(){
     if(!loaded) return;
@@ -1061,7 +1105,7 @@ body:not(.inlib) #selbar{display:none}
     if(!loaded) return;
     if(S.mode==="scroll") return goTo(idx-1);
     var f=shown.length?shown[0]:idx;
-    if(f>0) show(f-1,{endAt:f-1,bottom:opt&&opt.bottom});
+    if(f>0) show(f-1,{bottom:opt&&opt.bottom});
   }
   function smart(dir){
     var max=stage.scrollHeight-stage.clientHeight;
@@ -1947,6 +1991,64 @@ body:not(.inlib) #selbar{display:none}
   ["wheel","touchstart","pointerdown"].forEach(function(ev){ stage.addEventListener(ev,dropAnchor,{passive:true}); });
   document.addEventListener("keydown",dropAnchor,true);
 
+  /* ---------- page sizes: header parsing, background scan, two-column rows ---------- */
+  function imgDims(u){
+    try{
+      if(u[0]===0x89&&u[1]===0x50) return {w:((u[16]<<24)|(u[17]<<16)|(u[18]<<8)|u[19])>>>0,h:((u[20]<<24)|(u[21]<<16)|(u[22]<<8)|u[23])>>>0};
+      if(u[0]===0xFF&&u[1]===0xD8){
+        var i=2;
+        while(i+9<u.length){
+          if(u[i]!==0xFF){ i++; continue; }
+          var m=u[i+1];
+          if(m>=0xC0&&m<=0xCF&&m!==0xC4&&m!==0xC8&&m!==0xCC) return {h:(u[i+5]<<8)|u[i+6],w:(u[i+7]<<8)|u[i+8]};
+          if(m===0xD8||m===0x01||m===0xFF||(m>=0xD0&&m<=0xD7)){ i+=(m===0xFF?1:2); continue; }
+          i+=2+((u[i+2]<<8)|u[i+3]);
+        }
+        return null;
+      }
+      if(u[0]===0x52&&u[1]===0x49&&u[8]===0x57){
+        var t=String.fromCharCode(u[12],u[13],u[14],u[15]);
+        if(t==="VP8X") return {w:1+(u[24]|(u[25]<<8)|(u[26]<<16)),h:1+(u[27]|(u[28]<<8)|(u[29]<<16))};
+        if(t==="VP8 ") return {w:(u[26]|(u[27]<<8))&0x3fff,h:(u[28]|(u[29]<<8))&0x3fff};
+        if(t==="VP8L"){ var b=u[21]|(u[22]<<8)|(u[23]<<16)|(u[24]<<24); return {w:(b&0x3fff)+1,h:((b>>14)&0x3fff)+1}; }
+      }
+      if(u[0]===0x47&&u[1]===0x49) return {w:u[6]|(u[7]<<8),h:u[8]|(u[9]<<8)};
+      if(u[0]===0x42&&u[1]===0x4D) return {w:u[18]|(u[19]<<8)|(u[20]<<16),h:Math.abs(u[22]|(u[23]<<8)|(u[24]<<16))};
+    }catch(e){}
+    return null;
+  }
+  var scanTok=0, scanDone=false, rowsT=0;
+  function startScan(){ if(loaded&&!scanDone&&(S.two||S.mode==="scroll")) scanDims(); }
+  async function scanDims(){
+    var my=++scanTok, src=zip, n=names.length;
+    for(var i=0;i<n;i++){
+      if(my!==scanTok||zip!==src) return;
+      if(!dc[i]){ try{ await dim(i); }catch(e){} }
+      if(i%8===7){ await new Promise(function(r){ setTimeout(r,0); }); applyScan(); }
+    }
+    if(my===scanTok){ scanDone=true; applyScan(); }
+  }
+  function applyScan(){
+    if(S.mode!=="scroll"||!pgList.length||inLib()) return;
+    var changed=false;
+    keepPage(function(){
+      for(var i=0;i<pgList.length;i++){
+        var d0=dc[i]; if(!d0||arCache[i]) continue;
+        arCache[i]=[d0.w/d0.h,d0.w]; shape(pgList[i],d0.w/d0.h,d0.w); changed=true;
+      }
+    });
+    if(changed&&S.two) schedRows();
+  }
+  function schedRows(){ if(rowsT) return; rowsT=requestAnimationFrame(function(){ rowsT=0; layoutRows(); }); }
+  function layoutRows(){
+    if(!S.two) return;
+    var c=1;
+    [].forEach.call(strip.children,function(el){
+      if(el.classList.contains("wide")){ el.style.gridColumn="1 / -1"; el.classList.remove("L","R"); c=1; return; }
+      el.style.gridColumn=String(c); el.classList.toggle("L",c===1); el.classList.toggle("R",c===2); c=c===1?2:1;
+    });
+  }
+
   /* ---------- keep your place when the layout changes ---------- */
   var curFrac=0;
   function fracOf(i){ var pg=pgList[i]; if(!pg||!pg.offsetHeight) return 0; return (stage.scrollTop-pg.offsetTop)/pg.offsetHeight; }
@@ -2278,7 +2380,7 @@ body:not(.inlib) #selbar{display:none}
     b.dataset.arm="1"; b.textContent="Click again to confirm"; resetT=setTimeout(function(){ delete b.dataset.arm; b.textContent="Reset stats"; },3500);
   };
 
-  var VERSION="1.2.2";
+  var VERSION="1.2.3";
   function showNews(){ var d=$("news"); if(d.showModal&&!d.open) d.showModal(); }
   $("newsClose").onclick=function(){ closeDlg($("news")); };
   $("newsBtn").onclick=function(e){ e.preventDefault(); closeDlg(sdlg); setTimeout(showNews,220); };
